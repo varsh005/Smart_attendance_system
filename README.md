@@ -37,6 +37,7 @@ data dashboard.
 - **Student management** — add, edit, and remove students, each with a
   profile photo and department/year/section metadata.
 - **Django admin** — full administrative access to every model out of the box.
+---
 
 ## Screenshots
 
