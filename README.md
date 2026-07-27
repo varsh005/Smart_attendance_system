@@ -41,6 +41,7 @@ data dashboard.
 
 ## Live Demo
 https://smart-attendance-system-fkuf.onrender.com
+
 **Demo Credentials**
 - **Staff ID:** 'admin'
 - **Password:** `Admin@12345`
