@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — Smart Attendance System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Today's register at a glance — {{ today|date:"j F Y" }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-4">
+    <div class="stat-card accent">
+        <div class="eyebrow">Total Students</div>
+        <div class="value">{{ total_students }}</div>
+        <div class="delta">{{ trained_students }} face-registered</div>
+    </div>
+    <div class="stat-card ok">
+        <div class="eyebrow">Present Today</div>
+        <div class="value">{{ present_today }}</div>
+        <div class="delta">of {{ total_students }} enrolled</div>
+    </div>
+    <div class="stat-card warn">
+        <div class="eyebrow">Absent Today</div>
+        <div class="value">{{ absent_today }}</div>
+        <div class="delta">not yet scanned in</div>
+    </div>
+    <div class="stat-card">
+        <div class="eyebrow">Attendance Rate</div>
+        <div class="value">{{ attendance_pct }}%</div>
+        <div class="delta">for {{ today|date:"j M" }}</div>
+    </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px;">
+    <div class="card">
+        <div class="card-header">
+            <h3>7-Day Attendance Trend</h3>
+            <span class="hint">Present count / day</span>
+        </div>
+        <canvas id="trendChart" height="140"></canvas>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h3>Today by Department</h3>
+            <span class="hint">Present only</span>
+        </div>
+        {% if dept_labels == "[]" %}
+        <div class="empty-state" style="padding:30px 10px;">
+            <p>No attendance scanned yet today.</p>
+        </div>
+        {% else %}
+        <canvas id="deptChart" height="140"></canvas>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="margin-top:18px;">
+    <div class="card-header">
+        <h3>Recent Activity</h3>
+        <a href="{% url 'attendance:records' %}" class="hint">View full register →</a>
+    </div>
+    {% if recent_records %}
+    <table class="register">
+        <thead>
+            <tr><th>Student</th><th>Roll No</th><th>Department</th><th>Date</th><th>Time</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            {% for r in recent_records %}
+            <tr>
+                <td>{{ r.student.name }}</td>
+                <td class="mono">{{ r.student.roll_no }}</td>
+                <td>{{ r.student.department }}</td>
+                <td class="mono">{{ r.date }}</td>
+                <td class="mono">{{ r.time_marked|time:"h:i A" }}</td>
+                <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>The register is empty</h3>
+        <p>Attendance scans will appear here once students start checking in.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const ink = '#123A3B', brass = '#C9A227', border = '#DEDACB';
+
+new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+        labels: {{ trend_labels|safe }},
+        datasets: [{
+            label: 'Present',
+            data: {{ trend_values|safe }},
+            borderColor: ink,
+            backgroundColor: 'rgba(18,58,59,0.08)',
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: brass,
+            pointRadius: 4,
+        }]
+    },
+    options: {
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, grid: { color: border }, ticks: { stepSize: 1 } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+{% if dept_labels != "[]" %}
+new Chart(document.getElementById('deptChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ dept_labels|safe }},
+        datasets: [{
+            data: {{ dept_values|safe }},
+            backgroundColor: [ink, brass, '#2F6B4F', '#B4442E', '#6B6A5F', '#9FC1BA'],
+            borderColor: '#FBFAF7',
+            borderWidth: 2,
+        }]
+    },
+    options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+});
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Register Face — {{ student.name }}{% endblock %}
+{% block page_title %}Register Face{% endblock %}
+{% block page_subtitle %}{{ student.name }} ({{ student.roll_no }}) — capture {{ samples_required }} samples for reliable recognition{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3>Camera Capture</h3>
+            <span class="hint" id="camHint">Position face inside the frame</span>
+        </div>
+
+        <div class="scan-wrap" id="scanWrap">
+            <video id="video" autoplay playsinline muted></video>
+            <div class="scan-corners">
+                <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
+            </div>
+            <div class="scan-line" id="scanLine"></div>
+            <div class="stamp" id="stamp">VERIFIED</div>
+        </div>
+
+        <div class="scan-status" id="scanStatus">Starting camera…</div>
+        <div class="scan-progress"><div class="scan-progress-fill" id="progressFill"></div></div>
+
+        <div class="flex-between" style="margin-top:18px;">
+            <button class="btn btn-outline" id="captureBtn">Capture Sample</button>
+            <button class="btn btn-brass" id="autoBtn">Start Auto-Capture</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Sample Progress</h3>
+            <span class="hint"><span id="sampleCount">{{ student.face_samples_count }}</span> / {{ samples_required }}</span>
+        </div>
+        <div class="sample-grid" id="sampleGrid">
+            {% for i in "x"|ljust:samples_required %}
+            <div class="sample-slot" data-slot="{{ forloop.counter0 }}">{{ forloop.counter }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="divider"></div>
+        <p class="text-muted" style="font-size:12.5px; line-height:1.6;">
+            Tip: capture in normal lighting, with a neutral expression, and slight
+            variations in angle across the samples — this materially improves
+            recognition accuracy later.
+        </p>
+
+        <div class="divider"></div>
+        <div class="flex-between">
+            <a href="{% url 'students:detail' student.pk %}" class="btn btn-outline btn-sm">Back to Student</a>
+            <button class="btn btn-primary btn-sm" id="trainBtn">Train Model Now</button>
+        </div>
+        <p class="text-muted" id="trainStatus" style="font-size:12px; margin-top:10px;"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/camera.js' %}"></script>
+<script>
+const video = document.getElementById('video');
+const scanStatus = document.getElementById('scanStatus');
+const progressFill = document.getElementById('progressFill');
+const sampleCountEl = document.getElementById('sampleCount');
+const stamp = document.getElementById('stamp');
+const captureBtn = document.getElementById('captureBtn');
+const autoBtn = document.getElementById('autoBtn');
+const trainBtn = document.getElementById('trainBtn');
+const trainStatus = document.getElementById('trainStatus');
+
+const REQUIRED = {{ samples_required }};
+let currentCount = {{ student.face_samples_count }};
+let autoTimer = null;
+
+function fillSlots(count){
+    document.querySelectorAll('.sample-slot').forEach((el, idx) => {
+        el.classList.toggle('filled', idx < count);
+    });
+    sampleCountEl.textContent = count;
+    progressFill.style.width = Math.min(100, (count / REQUIRED) * 100) + '%';
+    if (count >= REQUIRED){
+        scanStatus.textContent = 'Registration complete — ready to train.';
+        autoBtn.disabled = true;
+        captureBtn.disabled = true;
+        stopAuto();
+    }
+}
+fillSlots(currentCount);
+
+async function init(){
+    try{
+        await saStartCamera(video);
+        scanStatus.textContent = currentCount >= REQUIRED ? 'Registration complete — ready to train.' : 'Camera ready. Capture a sample.';
+    }catch(err){
+        scanStatus.textContent = 'Camera access denied or unavailable: ' + err.message;
+        captureBtn.disabled = true; autoBtn.disabled = true;
+    }
+}
+init();
+
+async function captureOnce(){
+    if (currentCount >= REQUIRED) return;
+    const dataUrl = saCaptureFrame(video, 0.85);
+    scanStatus.textContent = 'Capturing…';
+    try{
+        const res = await fetch("{% url 'students:api_capture_sample' student.pk %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': saGetCookie('csrftoken') },
+            body: JSON.stringify({ image: dataUrl }),
+        });
+        const data = await res.json();
+        if (data.ok){
+            currentCount = data.count;
+            fillSlots(currentCount);
+            flashStamp(true);
+            scanStatus.textContent = `Sample ${currentCount} of ${REQUIRED} captured.`;
+        } else {
+            scanStatus.textContent = data.error || 'Capture failed.';
+        }
+    }catch(err){
+        scanStatus.textContent = 'Network error: ' + err.message;
+    }
+}
+
+function flashStamp(ok){
+    stamp.textContent = ok ? 'CAPTURED' : 'RETRY';
+    stamp.classList.toggle('absent', !ok);
+    stamp.classList.add('show');
+    setTimeout(() => stamp.classList.remove('show'), 450);
+}
+
+captureBtn.addEventListener('click', captureOnce);
+
+function startAuto(){
+    autoBtn.textContent = 'Stop Auto-Capture';
+    autoTimer = setInterval(captureOnce, 900);
+}
+function stopAuto(){
+    clearInterval(autoTimer);
+    autoTimer = null;
+    autoBtn.textContent = 'Start Auto-Capture';
+}
+autoBtn.addEventListener('click', () => {
+    if (autoTimer) stopAuto(); else startAuto();
+});
+
+trainBtn.addEventListener('click', async () => {
+    trainBtn.disabled = true;
+    trainStatus.textContent = 'Training model on all registered students…';
+    try{
+        const res = await fetch("{% url 'students:api_train_model' %}", {
+            method: 'POST',
+            headers: { 'X-CSRFToken': saGetCookie('csrftoken') },
+        });
+        const data = await res.json();
+        if (data.ok){
+            trainStatus.textContent = `Model trained on ${data.students_trained} students (${data.samples_used} samples).`;
+        } else {
+            trainStatus.textContent = data.error || 'Training failed.';
+        }
+    }catch(err){
+        trainStatus.textContent = 'Network error: ' + err.message;
+    }
+    trainBtn.disabled = false;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Students — Smart Attendance System{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}{{ total_count }} enrolled · {{ trained_count }} face-registered{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="flex-between" style="margin-bottom:16px;">
+        <form method="get" style="display:flex; gap:8px;">
+            <input class="form-control" type="text" name="q" value="{{ query }}" placeholder="Search by name or roll no..." style="width:260px;">
+            <button class="btn btn-outline" type="submit">Search</button>
+        </form>
+        <a href="{% url 'students:add' %}" class="btn btn-brass">+ Add Student</a>
+    </div>
+
+    {% if students %}
+    <table class="register">
+        <thead>
+            <tr>
+                <th>Student</th><th>Roll No</th><th>Department</th><th>Year</th>
+                <th>Face Samples</th><th>Trained</th><th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for s in students %}
+            <tr>
+                <td>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        {% if s.photo %}
+                            <img class="avatar-sm" src="{{ s.photo.url }}" alt="">
+                        {% else %}
+                            <div class="avatar-fallback">{{ s.name|slice:":1" }}</div>
+                        {% endif %}
+                        <a href="{% url 'students:detail' s.pk %}" style="font-weight:600;">{{ s.name }}</a>
+                    </div>
+                </td>
+                <td class="mono">{{ s.roll_no }}</td>
+                <td>{{ s.department }}</td>
+                <td>{{ s.get_year_display }}</td>
+                <td class="mono">{{ s.face_samples_count }}</td>
+                <td>
+                    {% if s.is_trained %}
+                        <span class="badge badge-present">Ready</span>
+                    {% else %}
+                        <span class="badge badge-neutral">Pending</span>
+                    {% endif %}
+                </td>
+                <td style="text-align:right;">
+                    <a href="{% url 'students:register_face' s.pk %}" class="btn btn-outline btn-sm">Register Face</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>No students found</h3>
+        <p>Add your first student to begin building the attendance register.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

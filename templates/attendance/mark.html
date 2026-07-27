@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Mark Attendance — Smart Attendance System{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+{% block page_subtitle %}Live face recognition — students are marked present automatically{% endblock %}
+
+{% block content %}
+{% if not model_ready %}
+<div class="alert alert-error" style="margin-bottom:18px;">
+    No trained recognition model found yet. Register at least one student's face and click
+    <strong>Train Model Now</strong> on their registration page before scanning attendance.
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3>Live Scan</h3>
+            <span class="hint" id="camHint">{{ already_marked|length }} marked today</span>
+        </div>
+
+        <div class="scan-wrap" id="scanWrap">
+            <video id="video" autoplay playsinline muted></video>
+            <div class="scan-corners">
+                <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
+            </div>
+            <div class="scan-line" id="scanLine"></div>
+            <div class="stamp" id="stamp">PRESENT</div>
+        </div>
+
+        <div class="scan-status" id="scanStatus">Starting camera…</div>
+
+        <div class="flex-between" style="margin-top:18px;">
+            <button class="btn btn-brass" id="toggleBtn" {% if not model_ready %}disabled{% endif %}>Start Scanning</button>
+            <span class="text-muted" style="font-size:12px;">Scans automatically every 2 seconds while active</span>
+        </div>
+
+        <div class="recognized-feed" id="recognizedFeed"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Marked Today</h3>
+            <span class="hint">{{ already_marked|length }} students</span>
+        </div>
+        <div id="todayList">
+        {% if already_marked %}
+        <table class="register">
+            <thead><tr><th>Student</th><th>Roll No</th><th>Time</th></tr></thead>
+            <tbody id="todayTableBody">
+            {% for r in already_marked %}
+                <tr>
+                    <td>{{ r.student.name }}</td>
+                    <td class="mono">{{ r.student.roll_no }}</td>
+                    <td class="mono">{{ r.time_marked|time:"h:i A" }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state" id="emptyToday" style="padding:30px 10px;">
+            <p>No one has been marked present yet today.</p>
+        </div>
+        <table class="register" id="todayTable" style="display:none;">
+            <thead><tr><th>Student</th><th>Roll No</th><th>Time</th></tr></thead>
+            <tbody id="todayTableBody"></tbody>
+        </table>
+        {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/camera.js' %}"></script>
+<script>
+const video = document.getElementById('video');
+const scanStatus = document.getElementById('scanStatus');
+const toggleBtn = document.getElementById('toggleBtn');
+const stamp = document.getElementById('stamp');
+const feed = document.getElementById('recognizedFeed');
+const modelReady = {{ model_ready|yesno:"true,false" }};
+
+let scanTimer = null;
+let scanning = false;
+const markedRollNumbers = new Set();
+
+async function init(){
+    try{
+        await saStartCamera(video);
+        scanStatus.textContent = modelReady ? 'Camera ready. Click Start Scanning.' : 'Camera ready, but no trained model yet.';
+    }catch(err){
+        scanStatus.textContent = 'Camera access denied or unavailable: ' + err.message;
+        toggleBtn.disabled = true;
+    }
+}
+init();
+
+function addFeedRow(text, kind){
+    const row = document.createElement('div');
+    row.className = 'recognized-row';
+    const badgeClass = kind === 'newly_marked' ? 'badge-present' : (kind === 'unknown' ? 'badge-neutral' : 'badge-neutral');
+    row.innerHTML = `<span>${text}</span><span class="badge ${badgeClass}">${kind.replace('_', ' ')}</span>`;
+    feed.prepend(row);
+    while (feed.children.length > 6) feed.removeChild(feed.lastChild);
+}
+
+function flashStamp(present){
+    stamp.textContent = present ? 'PRESENT' : 'UNKNOWN';
+    stamp.classList.toggle('absent', !present);
+    stamp.classList.add('show');
+    setTimeout(() => stamp.classList.remove('show'), 500);
+}
+
+function addToTodayTable(name, roll, time){
+    if (markedRollNumbers.has(roll)) return;
+    markedRollNumbers.add(roll);
+    document.getElementById('emptyToday') && (document.getElementById('emptyToday').style.display = 'none');
+    const table = document.getElementById('todayTable');
+    if (table) table.style.display = 'table';
+    const tbody = document.getElementById('todayTableBody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${name}</td><td class="mono">${roll}</td><td class="mono">${time}</td>`;
+    tbody.prepend(tr);
+}
+
+async function scanOnce(){
+    const dataUrl = saCaptureFrame(video, 0.8);
+    try{
+        const res = await fetch("{% url 'attendance:api_recognize' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': saGetCookie('csrftoken') },
+            body: JSON.stringify({ image: dataUrl }),
+        });
+        const data = await res.json();
+        if (!data.ok){
+            scanStatus.textContent = data.error || 'Recognition error.';
+            return;
+        }
+        if (data.results.length === 0){
+            scanStatus.textContent = 'Scanning… no face in frame.';
+            return;
+        }
+        for (const r of data.results){
+            if (r.status === 'unknown'){
+                scanStatus.textContent = 'Face detected but not recognized.';
+                addFeedRow('Unrecognized face', 'unknown');
+                flashStamp(false);
+            } else if (r.status === 'newly_marked'){
+                scanStatus.textContent = `Marked ${r.name} present.`;
+                addFeedRow(`${r.name} (${r.roll_no})`, 'newly_marked');
+                addToTodayTable(r.name, r.roll_no, r.time);
+                flashStamp(true);
+            } else {
+                scanStatus.textContent = `${r.name} already marked today.`;
+                addFeedRow(`${r.name} (${r.roll_no})`, 'already_marked');
+            }
+        }
+    }catch(err){
+        scanStatus.textContent = 'Network error: ' + err.message;
+    }
+}
+
+toggleBtn.addEventListener('click', () => {
+    scanning = !scanning;
+    if (scanning){
+        toggleBtn.textContent = 'Stop Scanning';
+        scanStatus.textContent = 'Scanning…';
+        scanOnce();
+        scanTimer = setInterval(scanOnce, 2000);
+    } else {
+        toggleBtn.textContent = 'Start Scanning';
+        scanStatus.textContent = 'Scanning paused.';
+        clearInterval(scanTimer);
+    }
+});
+</script>
+{% endblock %}

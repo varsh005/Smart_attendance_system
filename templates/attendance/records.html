@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Records — Smart Attendance System{% endblock %}
+{% block page_title %}Attendance Records{% endblock %}
+{% block page_subtitle %}{{ total }} matching record{{ total|pluralize }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <form method="get" class="form-row" style="grid-template-columns: repeat(5, 1fr); align-items:end; gap:12px;">
+        <div class="form-group" style="margin-bottom:0;">
+            <label>From</label>
+            <input class="form-control" type="date" name="from" value="{{ filters.from }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label>To</label>
+            <input class="form-control" type="date" name="to" value="{{ filters.to }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label>Department</label>
+            <input class="form-control" type="text" name="department" value="{{ filters.department }}" placeholder="Any">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label>Roll No</label>
+            <input class="form-control" type="text" name="roll_no" value="{{ filters.roll_no }}" placeholder="Any">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline" type="submit">Filter</button>
+            <a class="btn btn-brass" href="{% url 'attendance:export_csv' %}?from={{ filters.from }}&to={{ filters.to }}&department={{ filters.department }}">Export CSV</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    {% if records %}
+    <table class="register">
+        <thead>
+            <tr><th>Student</th><th>Roll No</th><th>Department</th><th>Date</th><th>Time</th><th>Status</th><th>Confidence</th></tr>
+        </thead>
+        <tbody>
+        {% for r in records %}
+            <tr>
+                <td>{{ r.student.name }}</td>
+                <td class="mono">{{ r.student.roll_no }}</td>
+                <td>{{ r.student.department }}</td>
+                <td class="mono">{{ r.date }}</td>
+                <td class="mono">{{ r.time_marked|time:"h:i A" }}</td>
+                <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+                <td class="mono">{{ r.confidence|default:"—" }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>No records match these filters</h3>
+        <p>Try widening the date range or clearing the department/roll filters.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

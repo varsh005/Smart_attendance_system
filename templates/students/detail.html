@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.name }} — Smart Attendance System{% endblock %}
+{% block page_title %}{{ student.name }}{% endblock %}
+{% block page_subtitle %}{{ student.roll_no }} · {{ student.department }} · {{ student.get_year_display }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3>Student Details</h3>
+            <div style="display:flex; gap:8px;">
+                <a href="{% url 'students:edit' student.pk %}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="post" action="{% url 'students:delete' student.pk %}" onsubmit="return confirm('Remove {{ student.name }} and all face data?');">
+                    {% csrf_token %}
+                    <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                </form>
+            </div>
+        </div>
+        <div style="display:flex; gap:16px; align-items:center;">
+            {% if student.photo %}
+                <img class="avatar-sm" style="width:64px;height:64px;" src="{{ student.photo.url }}" alt="">
+            {% else %}
+                <div class="avatar-fallback" style="width:64px;height:64px; font-size:22px;">{{ student.name|slice:":1" }}</div>
+            {% endif %}
+            <div>
+                <p><strong>Email:</strong> {{ student.email|default:"—" }}</p>
+                <p><strong>Section:</strong> {{ student.section|default:"—" }}</p>
+            </div>
+        </div>
+        <div class="divider"></div>
+        <div class="flex-between">
+            <div>
+                <p class="text-muted" style="font-size:12px;">Face registration status</p>
+                <p style="font-family:var(--font-mono); font-size:14px;">
+                    {{ student.face_samples_count }} samples ·
+                    {% if student.is_trained %}<span class="badge badge-present">Trained</span>{% else %}<span class="badge badge-neutral">Not trained</span>{% endif %}
+                </p>
+            </div>
+            <a href="{% url 'students:register_face' student.pk %}" class="btn btn-brass btn-sm">
+                {% if student.face_samples_count > 0 %}Re-register Face{% else %}Register Face{% endif %}
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Attendance History</h3>
+            <span class="hint">Last 30 records</span>
+        </div>
+        {% if records %}
+        <table class="register">
+            <thead><tr><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for r in records %}
+                <tr>
+                    <td class="mono">{{ r.date }}</td>
+                    <td class="mono">{{ r.time_marked|time:"h:i A" }}</td>
+                    <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state" style="padding:30px 10px;">
+            <p>No attendance recorded yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

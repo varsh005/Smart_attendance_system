@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}{% if editing %}Edit{% else %}Add{% endif %} Student — Smart Attendance System{% endblock %}
+{% block page_title %}{% if editing %}Edit Student{% else %}Add Student{% endif %}{% endblock %}
+{% block page_subtitle %}Enter roll register details — face registration comes next{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px;">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group">
+                <label>Roll Number</label>
+                {{ form.roll_no }}
+            </div>
+            <div class="form-group">
+                <label>Full Name</label>
+                {{ form.name }}
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Department</label>
+                {{ form.department }}
+            </div>
+            <div class="form-group">
+                <label>Year</label>
+                {{ form.year }}
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Section</label>
+                {{ form.section }}
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                {{ form.email }}
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Profile Photo (optional)</label>
+            {{ form.photo }}
+        </div>
+
+        {% if form.errors %}
+        <div class="alert alert-error">Please correct the errors below and try again.</div>
+        {% endif %}
+
+        <div class="flex-between" style="margin-top:8px;">
+            <a href="{% url 'students:list' %}" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-brass">{% if editing %}Save Changes{% else %}Add &amp; Continue to Face Registration →{% endif %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

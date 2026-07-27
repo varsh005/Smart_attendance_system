@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Django
+db.sqlite3
+db.sqlite3-3
+*.log
+staticfiles/
+media/faces/*
+media/model/*
+media/students/photos/*
+!media/faces/.gitkeep
+!media/model/.gitkeep
+!media/students/photos/.gitkeep
+
+# Environment
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
