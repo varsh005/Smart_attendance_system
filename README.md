@@ -18,7 +18,7 @@ data dashboard.
 
 ---
 
-## Features
+## ✨ Features
 
 - **Face-recognition attendance** — OpenCV Haar Cascade for face detection +
   LBPH (Local Binary Patterns Histograms) for recognition. Runs on CPU, no
@@ -37,17 +37,19 @@ data dashboard.
 - **Student management** — add, edit, and remove students, each with a
   profile photo and department/year/section metadata.
 - **Django admin** — full administrative access to every model out of the box.
+
 ---
 
-## Live Demo
+## 🌐 Live Demo link:
 https://smart-attendance-system-fkuf.onrender.com
 
 **Demo Credentials**
 - **Staff ID:** 'admin'
 - **Password:** `Admin@12345`
+
 ---
 
-## Screenshots
+## 📸 Screenshots
 
 ### Dashboard page
 ![Dashboard](screenshots/dashboard.png)
@@ -61,7 +63,9 @@ https://smart-attendance-system-fkuf.onrender.com
 ### Attendance Records page 
 ![Attendance-records](screenshots/attendance-records.png)
 
-## Tech Stack
+---
+
+## 🛠️ Tech Stack
 
 | Layer            | Technology                                   |
 |-------------------|-----------------------------------------------|
@@ -76,7 +80,7 @@ No React build step, no npm — everything runs from `manage.py runserver`.
 
 ---
 
-## How the recognition pipeline works
+## 🔍 How the recognition pipeline works
 
 1. **Register** — the browser captures webcam frames and posts each one to
    the server. The server detects the largest face with a Haar Cascade,
@@ -100,7 +104,7 @@ project meant to run on a typical Windows/laptop dev setup.
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 Smart_Attendance_System/
@@ -121,7 +125,7 @@ Smart_Attendance_System/
 
 ---
 
-## Setup
+## ⚙️Setup
 
 ```bash
 # 1. Clone and enter the project
@@ -151,7 +155,9 @@ registration and attendance scanning — Chrome or Edge over `http://localhost`
 work without HTTPS; scanning over a network IP requires HTTPS due to browser
 camera-permission rules.
 
-### Typical first run
+---
+
+### ▶️ Typical first run
 
 1. **Students → Add Student** — enter roll number, name, department, etc.
 2. You're redirected to **Register Face** — click *Start Auto-Capture* and
@@ -163,7 +169,7 @@ camera-permission rules.
 
 ---
 
-## Configuration
+## 🧩 Configuration
 
 Key tunables live in `smart_attendance/settings.py`:
 
@@ -174,7 +180,7 @@ Key tunables live in `smart_attendance/settings.py`:
 
 ---
 
-## Notes & Extension Ideas
+## 💡 Notes & Extension Ideas
 
 - Currently one attendance session per student per day. Extending to
   period-wise/subject-wise attendance only requires adding a `session`
@@ -188,7 +194,9 @@ Key tunables live in `smart_attendance/settings.py`:
   consider swapping `faceengine/recognizer.py` for a deep embedding-based
   approach (e.g. FaceNet/ArcFace) behind the same interface.
 
-## Deployment
+---
+
+## 🚀 Deployment
 
 Want to put this online for a resume link? See **[DEPLOYMENT.md](DEPLOYMENT.md)**
 for step-by-step instructions (Render and PythonAnywhere), including an
@@ -196,7 +204,9 @@ important note on persistent storage for face data — this app writes to
 disk, not just the database, so it needs slightly different handling than a
 typical Django deploy.
 
-## Skills Demonstrated
+---
+
+## 🧠 Skills Demonstrated
 
 - Python
 - Django
@@ -212,14 +222,18 @@ typical Django deploy.
 - CRUD Operations
 - Data Visualization
 
-## Security
+---
+
+## 🔐 Security
 
 - Password-protected login
 - CSRF protection
 - Django Authentication
 - Duplicate attendance prevention
 
-## Future Improvements
+---
+
+## 🔮 Future Improvements
 
 - Deep learning face recognition (FaceNet/ArcFace)
 - Multiple camera support
@@ -230,7 +244,9 @@ typical Django deploy.
 - QR code fallback
 - Docker deployment
 
-## Highlights
+---
+
+## 📌 Highlights
 
 - Automated attendance using face recognition
 - Captures 20 face samples for each student
@@ -238,6 +254,8 @@ typical Django deploy.
 - Duplicate attendance prevention
 - Interactive analytics dashboard
 - CSV export for attendance reports
+
+---
 
 ## 📃 License
 
